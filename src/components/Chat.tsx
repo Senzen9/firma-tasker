@@ -244,8 +244,23 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
           byName[key(data.kind, data.name)] = data.id;
           log.push(`Napravljen kupac "${data.name}" (id ${data.id})`);
         } else if (a.type === "create_item") {
-          const cid = a.customer_id || refs[a.customer_ref || ""] || byName[key(a.kind, a.customer_ref)];
+          let cid = a.customer_id || refs[a.customer_ref || ""] || byName[key(a.kind, a.customer_ref)];
           if (!cid) throw new Error(`Nepoznat kupac za stavku "${a.title}"`);
+          const other = customers.find((c) => c.id === cid);
+          if (other && (other.kind ?? "job") !== (a.kind || "job")) {
+            cid = byName[key(a.kind, other.name)];
+            if (!cid) {
+              const { data, error } = await supabase
+                .from("customers")
+                .insert({ name: other.name, notes: "", kind: a.kind || "job" })
+                .select()
+                .single();
+              if (error) throw error;
+              cid = data.id as string;
+              byName[key(data.kind, data.name)] = cid;
+              log.push(`Napravljen ${a.kind === "order" ? "dobavljač" : "kupac"} "${data.name}" (id ${cid})`);
+            }
+          }
           const { data: item, error } = await supabase
             .from("items")
             .insert({

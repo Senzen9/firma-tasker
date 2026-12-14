@@ -16,7 +16,7 @@ Dvije vrste (polje kind):
 - kind "job" = POSLOVI: customer je kupac, invoiced = fakturisano, description = opis, to_invoice = šta fakturisati, todo = zadaci.
 - kind "order" = NARUDŽBE ROBE: customer je DOBAVLJAČ (kod koga se naručuje), invoiced = naručeno, title = kratak naziv narudžbe, description = šta naručiti (artikli i količine, svaki u novom redu), to_invoice = za koji posao / napomena, todo = rok / dostava, amount = procijenjena vrijednost ako je poznata.
 - Kad korisnik kaže da treba naručiti robu/materijal, koristi kind "order" i za create_customer (dobavljač) i za create_item. Inače "job".
-- Kupci i dobavljači su odvojeni: za order koristi samo postojeće customers sa kind "order".
+- Kupci i dobavljači su odvojeni: za order koristi customer_id samo od postojećih customers sa kind "order". Ako dobavljač postoji samo kao kupac (kind "job"), napravi novog sa create_customer kind "order".
 
 Pravila:
 - Uploadani fajlovi se po defaultu šalju samo kao imena (bez sadržaja). Tada ih samo dodaj kao priloge na stavku i ne nagađaj šta je na njima; podatke uzmi iz teksta korisnika. Ako bez sadržaja fajla ne znaš kupca ili šta treba uraditi, kratko pitaj ili predloži da napiše "pročitaj".
