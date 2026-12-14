@@ -128,7 +128,6 @@ Deno.serve(async (req) => {
         model,
         messages: [{ role: "system", content: sys }, ...msgs],
         tools,
-        ...(model.startsWith("gpt-5") ? { reasoning_effort: Deno.env.get("OPENAI_REASONING") || "low" } : {}),
       }),
     });
     const j = await r.json();
