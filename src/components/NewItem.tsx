@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { supabase, today, uploadFile, type Customer } from "../lib/supabase";
+import { LABELS, supabase, today, uploadFile, type Customer, type Kind } from "../lib/supabase";
 import { guessKind } from "./ItemRow";
 
 type Props = {
+  kind: Kind;
   customers: Customer[];
   userEmail: string;
   onClose: () => void;
   onCreated: (id: string) => void;
 };
 
-export default function NewItem({ customers, userEmail, onClose, onCreated }: Props) {
+export default function NewItem({ kind, customers, userEmail, onClose, onCreated }: Props) {
+  const L = LABELS[kind];
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "__new");
   const [newCustomer, setNewCustomer] = useState("");
   const [f, setF] = useState({ title: "", description: "", to_invoice: "", todo: "", amount: "", entry_date: today() });
@@ -27,13 +29,13 @@ export default function NewItem({ customers, userEmail, onClose, onCreated }: Pr
       let cid = customerId;
       if (cid === "__new") {
         if (!newCustomer.trim()) throw new Error("Upiši ime firme");
-        const { data, error } = await supabase.from("customers").insert({ name: newCustomer.trim() }).select().single();
+        const { data, error } = await supabase.from("customers").insert({ name: newCustomer.trim(), kind }).select().single();
         if (error) throw error;
         cid = data.id;
       }
       const { data: item, error } = await supabase
         .from("items")
-        .insert({ ...f, customer_id: cid, created_by: userEmail })
+        .insert({ ...f, kind, customer_id: cid, created_by: userEmail })
         .select()
         .single();
       if (error) throw error;
@@ -59,19 +61,19 @@ export default function NewItem({ customers, userEmail, onClose, onCreated }: Pr
     <form className="card new-item form" onSubmit={save}>
       <div className="grid2">
         <label>
-          Kupac (firma)
+          {L.partyFirm}
           <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-            <option value="__new">+ Novi kupac...</option>
+            <option value="__new">{L.newParty}</option>
           </select>
         </label>
         {customerId === "__new" ? (
           <label>
-            Ime nove firme
+            Ime firme
             <input value={newCustomer} onChange={(e) => setNewCustomer(e.target.value)} autoFocus />
           </label>
         ) : (
@@ -83,7 +85,7 @@ export default function NewItem({ customers, userEmail, onClose, onCreated }: Pr
       </div>
       <div className="grid2">
         <label>
-          Šta treba (naslov)
+          {L.title}
           <input value={f.title} onChange={set("title")} required />
         </label>
         <label>
@@ -92,16 +94,16 @@ export default function NewItem({ customers, userEmail, onClose, onCreated }: Pr
         </label>
       </div>
       <label>
-        Opis
+        {L.desc}
         <textarea rows={3} value={f.description} onChange={set("description")} />
       </label>
       <div className="grid2">
         <label>
-          Šta fakturisati
+          {L.toInvoice}
           <textarea rows={3} value={f.to_invoice} onChange={set("to_invoice")} />
         </label>
         <label>
-          Zadaci
+          {L.todo}
           <textarea rows={3} value={f.todo} onChange={set("todo")} />
         </label>
       </div>
@@ -117,7 +119,7 @@ export default function NewItem({ customers, userEmail, onClose, onCreated }: Pr
       {error && <div className="error">{error}</div>}
       <div className="actions">
         <button className="primary" disabled={busy}>
-          {busy ? "Spremam..." : "Sačuvaj stavku"}
+          {busy ? "Spremam..." : L.save}
         </button>
         <button type="button" onClick={onClose}>
           Otkaži

@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { BUCKET, KIND_LABEL, safeName, supabase, type Item } from "./supabase";
+import { BUCKET, KIND_LABEL, LABELS, safeName, supabase, type Item, type Kind } from "./supabase";
 
 function saveBlob(blob: Blob, name: string) {
   const a = document.createElement("a");
@@ -18,20 +18,21 @@ export async function downloadFile(path: string, name: string) {
 }
 
 export function itemText(item: Item, customer: string) {
+  const L = LABELS[item.kind ?? "job"];
   return [
-    `Kupac: ${customer}`,
+    `${L.party}: ${customer}`,
     `Stavka: ${item.title}`,
     `Datum unosa: ${item.entry_date}`,
-    `Fakturisano: ${item.invoiced ? "DA" : "NE"}`,
+    `${L.done}: ${item.invoiced ? "DA" : "NE"}`,
     item.amount ? `Iznos: ${item.amount}` : "",
     "",
-    "OPIS",
+    L.desc.toUpperCase(),
     item.description || "-",
     "",
-    "ŠTA FAKTURISATI",
+    L.toInvoice.toUpperCase(),
     item.to_invoice || "-",
     "",
-    "ZADACI",
+    L.todo.toUpperCase(),
     item.todo || "-",
     "",
     "PRILOZI",
@@ -61,9 +62,10 @@ export async function downloadItemZip(item: Item, customer: string) {
   saveBlob(blob, safeName(`${customer}_${item.title}.zip`));
 }
 
-export function exportCsv(items: Item[], customerName: Record<string, string>) {
+export function exportCsv(items: Item[], customerName: Record<string, string>, kind: Kind = "job") {
+  const L = LABELS[kind];
   const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Datum", "Kupac", "Stavka", "Fakturisano", "Iznos", "Opis", "Šta fakturisati", "Zadaci", "Prilozi", "Arhivirano"];
+  const head = ["Datum", L.party, "Stavka", L.done, "Iznos", L.desc, L.toInvoice, L.todo, "Prilozi", "Arhivirano"];
   const rows = items.map((i) =>
     [
       i.entry_date,
@@ -81,5 +83,5 @@ export function exportCsv(items: Item[], customerName: Record<string, string>) {
       .join(";"),
   );
   const csv = "\uFEFF" + [head.map(esc).join(";"), ...rows].join("\r\n");
-  saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `stavke_${new Date().toISOString().slice(0, 10)}.csv`);
+  saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${L.csv}_${new Date().toISOString().slice(0, 10)}.csv`);
 }

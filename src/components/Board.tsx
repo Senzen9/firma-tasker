@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase, formatDate, type Customer, type Item } from "../lib/supabase";
+import { supabase, formatDate, LABELS, type Customer, type Item, type Kind } from "../lib/supabase";
 import ItemRow from "./ItemRow";
 import NewItem from "./NewItem";
 import Chat from "./Chat";
@@ -17,8 +17,12 @@ async function changePassword() {
 }
 
 export default function Board({ session }: { session: Session }) {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [items, setItems] = useState<Item[]>([]);
+  const [allCustomers, setCustomers] = useState<Customer[]>([]);
+  const [allItems, setItems] = useState<Item[]>([]);
+  const [section, setSectionState] = useState<Kind>(() => (localStorage.getItem("ft-section") as Kind) || "job");
+  const L = LABELS[section];
+  const customers = useMemo(() => allCustomers.filter((c) => (c.kind ?? "job") === section), [allCustomers, section]);
+  const items = useMemo(() => allItems.filter((i) => (i.kind ?? "job") === section), [allItems, section]);
   const [view, setView] = useState<View>("active");
   const [customerFilter, setCustomerFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -64,7 +68,15 @@ export default function Board({ session }: { session: Session }) {
     };
   }, [load]);
 
-  const customerName = useMemo(() => Object.fromEntries(customers.map((c) => [c.id, c.name])), [customers]);
+  const customerName = useMemo(() => Object.fromEntries(allCustomers.map((c) => [c.id, c.name])), [allCustomers]);
+
+  function setSection(k: Kind) {
+    localStorage.setItem("ft-section", k);
+    setSectionState(k);
+    setCustomerFilter("");
+    setExpanded(null);
+    setShowNew(false);
+  }
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -106,7 +118,7 @@ export default function Board({ session }: { session: Session }) {
           <div className="spacer" />
           <button onClick={() => setChatOpen((o) => !o)}>{chatOpen ? "Sakrij ChatGPT" : "ChatGPT"}</button>
           <button
-            onClick={() => exportCsv(visible, customerName)}
+            onClick={() => exportCsv(visible, customerName, section)}
             title="Preuzmi trenutni prikaz kao CSV (Excel)"
           >
             Izvoz CSV
@@ -120,20 +132,28 @@ export default function Board({ session }: { session: Session }) {
           </button>
         </header>
 
+        <div className="tabs sections">
+          {(["job", "order"] as Kind[]).map((k) => (
+            <button key={k} className={section === k ? "on" : ""} onClick={() => setSection(k)}>
+              {LABELS[k].section}
+            </button>
+          ))}
+        </div>
+
         <div className="toolbar">
           <div className="tabs">
             <button className={view === "active" ? "on" : ""} onClick={() => setView("active")}>
               Aktivno <span className="count">{counts.active}</span>
             </button>
             <button className={view === "open" ? "on" : ""} onClick={() => setView("open")}>
-              Nije fakturisano <span className="count">{counts.open}</span>
+              {L.notDone} <span className="count">{counts.open}</span>
             </button>
             <button className={view === "archive" ? "on" : ""} onClick={() => setView("archive")}>
               Arhiva <span className="count">{counts.archive}</span>
             </button>
           </div>
           <select value={customerFilter} onChange={(e) => setCustomerFilter(e.target.value)}>
-            <option value="">Svi kupci</option>
+            <option value="">{L.partyAll}</option>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -147,7 +167,7 @@ export default function Board({ session }: { session: Session }) {
             onChange={(e) => setSearch(e.target.value)}
           />
           <button className="primary" onClick={() => setShowNew((s) => !s)}>
-            + Nova stavka
+            {L.newBtn}
           </button>
         </div>
 
@@ -155,6 +175,8 @@ export default function Board({ session }: { session: Session }) {
 
         {showNew && (
           <NewItem
+            key={section}
+            kind={section}
             customers={customers}
             userEmail={session.user.email ?? ""}
             onClose={() => setShowNew(false)}
@@ -195,8 +217,8 @@ export default function Board({ session }: { session: Session }) {
       </div>
       {chatOpen && (
         <Chat
-          customers={customers}
-          items={items}
+          customers={allCustomers}
+          items={allItems}
           userEmail={session.user.email ?? ""}
           onClose={() => setChatOpen(false)}
           onApplied={load}

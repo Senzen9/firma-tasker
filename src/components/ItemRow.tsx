@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import {
   BUCKET,
   KIND_LABEL,
+  LABELS,
   supabase,
   uploadFile,
   type Attachment,
   type Customer,
   type Item,
+  type Labels,
 } from "../lib/supabase";
 import { downloadFile, downloadItemZip, itemText } from "../lib/download";
 import Lightbox from "./Lightbox";
@@ -25,6 +27,7 @@ export function guessKind(file: File): Attachment["kind"] {
 }
 
 export default function ItemRow({ item, customers, customerName, expanded, onToggle, onChanged }: Props) {
+  const L = LABELS[item.kind ?? "job"];
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
@@ -109,7 +112,7 @@ export default function ItemRow({ item, customers, customerName, expanded, onTog
       <div className="item-head" onClick={onToggle}>
         <button
           className={`dot ${item.invoiced ? "on" : ""}`}
-          title={item.invoiced ? "Fakturisano (klik za poništi)" : "Nije fakturisano (klik za označi)"}
+          title={item.invoiced ? `${L.done} (klik za poništi)` : `${L.notDone} (klik za označi)`}
           onClick={(e) => {
             e.stopPropagation();
             update({ invoiced: !item.invoiced });
@@ -122,7 +125,7 @@ export default function ItemRow({ item, customers, customerName, expanded, onTog
         <div className="item-meta">
           {item.amount && <span className="amount">{item.amount}</span>}
           {item.attachments.length > 0 && <span className="badge">{item.attachments.length} prilog(a)</span>}
-          <span className={`status ${item.invoiced ? "ok" : "no"}`}>{item.invoiced ? "Fakturisano" : "Nije fakturisano"}</span>
+          <span className={`status ${item.invoiced ? "ok" : "no"}`}>{item.invoiced ? L.done : L.notDone}</span>
           <span className="chev">{expanded ? "▴" : "▾"}</span>
         </div>
       </div>
@@ -133,6 +136,7 @@ export default function ItemRow({ item, customers, customerName, expanded, onTog
             <EditForm
               item={item}
               customers={customers}
+              labels={L}
               onCancel={() => setEditing(false)}
               onSave={async (patch) => {
                 await update(patch);
@@ -141,9 +145,9 @@ export default function ItemRow({ item, customers, customerName, expanded, onTog
             />
           ) : (
             <div className="fields">
-              <Field label="Opis" value={item.description} />
-              <Field label="Šta fakturisati" value={item.to_invoice} />
-              <Field label="Zadaci" value={item.todo} />
+              <Field label={L.desc} value={item.description} />
+              <Field label={L.toInvoice} value={item.to_invoice} />
+              <Field label={L.todo} value={item.todo} />
               <div className="field-row muted small">
                 Datum unosa: {item.entry_date}
                 {item.created_by ? ` · unio/la: ${item.created_by}` : ""}
@@ -211,7 +215,7 @@ export default function ItemRow({ item, customers, customerName, expanded, onTog
 
           <div className="actions">
             <button className={item.invoiced ? "" : "primary"} onClick={() => update({ invoiced: !item.invoiced })}>
-              {item.invoiced ? "Označi kao nefakturisano" : "Označi kao fakturisano"}
+              {item.invoiced ? L.markUndone : L.markDone}
             </button>
             {!editing && <button onClick={() => setEditing(true)}>Uredi</button>}
             <button onClick={zip}>Preuzmi sve (ZIP)</button>
@@ -257,11 +261,13 @@ function Field({ label, value }: { label: string; value: string }) {
 function EditForm({
   item,
   customers,
+  labels: L,
   onSave,
   onCancel,
 }: {
   item: Item;
   customers: Customer[];
+  labels: Labels;
   onSave: (patch: Partial<Item>) => void;
   onCancel: () => void;
 }) {
@@ -280,7 +286,7 @@ function EditForm({
     <div className="form">
       <div className="grid2">
         <label>
-          Kupac
+          {L.party}
           <select value={f.customer_id} onChange={set("customer_id")}>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
@@ -305,15 +311,15 @@ function EditForm({
         </label>
       </div>
       <label>
-        Opis
+        {L.desc}
         <textarea rows={4} value={f.description} onChange={set("description")} />
       </label>
       <label>
-        Šta fakturisati
+        {L.toInvoice}
         <textarea rows={3} value={f.to_invoice} onChange={set("to_invoice")} />
       </label>
       <label>
-        Zadaci
+        {L.todo}
         <textarea rows={3} value={f.todo} onChange={set("todo")} />
       </label>
       <div className="actions">

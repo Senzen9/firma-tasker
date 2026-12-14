@@ -9,6 +9,7 @@ type Msg =
 
 type Action = {
   type: "create_customer" | "create_item" | "update_item";
+  kind?: "job" | "order";
   ref?: string;
   name?: string;
   notes?: string;
@@ -104,9 +105,10 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
 
   function context() {
     return {
-      customers: customers.map((c) => ({ id: c.id, name: c.name, notes: c.notes || undefined })),
+      customers: customers.map((c) => ({ id: c.id, kind: c.kind ?? "job", name: c.name, notes: c.notes || undefined })),
       items: items.slice(0, 300).map((i) => ({
         id: i.id,
+        kind: i.kind ?? "job",
         customer_id: i.customer_id,
         customer: customerName[i.customer_id],
         title: i.title,
@@ -222,10 +224,11 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
     const log: string[] = [];
     try {
       const refs: Record<string, string> = {};
-      const byName = Object.fromEntries(customers.map((c) => [c.name.trim().toLowerCase(), c.id]));
+      const key = (kind: string | undefined, name: string | undefined) => `${kind || "job"}:${(name || "").trim().toLowerCase()}`;
+      const byName = Object.fromEntries(customers.map((c) => [key(c.kind, c.name), c.id]));
       for (const a of p.actions) {
         if (a.type === "create_customer") {
-          const existing = byName[(a.name || "").trim().toLowerCase()];
+          const existing = byName[key(a.kind, a.name)];
           if (existing) {
             refs[a.ref || a.name || ""] = existing;
             log.push(`Kupac "${a.name}" već postoji (id ${existing})`);
@@ -233,19 +236,20 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
           }
           const { data, error } = await supabase
             .from("customers")
-            .insert({ name: (a.name || "Bez imena").trim(), notes: a.notes || "" })
+            .insert({ name: (a.name || "Bez imena").trim(), notes: a.notes || "", kind: a.kind || "job" })
             .select()
             .single();
           if (error) throw error;
           refs[a.ref || a.name || ""] = data.id;
-          byName[data.name.toLowerCase()] = data.id;
+          byName[key(data.kind, data.name)] = data.id;
           log.push(`Napravljen kupac "${data.name}" (id ${data.id})`);
         } else if (a.type === "create_item") {
-          const cid = a.customer_id || refs[a.customer_ref || ""] || byName[(a.customer_ref || "").toLowerCase()];
+          const cid = a.customer_id || refs[a.customer_ref || ""] || byName[key(a.kind, a.customer_ref)];
           if (!cid) throw new Error(`Nepoznat kupac za stavku "${a.title}"`);
           const { data: item, error } = await supabase
             .from("items")
             .insert({
+              kind: a.kind || "job",
               customer_id: cid,
               title: a.title || "Bez naslova",
               description: a.description || "",
@@ -454,13 +458,13 @@ function ProposalCard({
           <li key={k}>
             {a.type === "create_customer" && (
               <>
-                <b>Novi kupac:</b> {a.name}
+                <b>{a.kind === "order" ? "Novi dobavljač" : "Novi kupac"}:</b> {a.name}
                 {a.notes ? ` — ${a.notes}` : ""}
               </>
             )}
             {a.type === "create_item" && (
               <>
-                <b>Nova stavka</b> za {customerName[a.customer_id || ""] || refNames[a.customer_ref || ""] || a.customer_ref}:{" "}
+                <b>{a.kind === "order" ? "Nova narudžba" : "Nova stavka"}</b> za {customerName[a.customer_id || ""] || refNames[a.customer_ref || ""] || a.customer_ref}:{" "}
                 <i>{a.title}</i> ({a.entry_date || today()}){a.amount ? `, ${a.amount}` : ""}
                 {a.description && <div className="small">Opis: {a.description}</div>}
                 {a.to_invoice && <div className="small">Fakturisati: {a.to_invoice}</div>}

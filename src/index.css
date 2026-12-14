@@ -61,6 +61,8 @@ label > * { font-size: 14px; color: var(--text); }
 .tabs { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
 .tabs button { border: 0; border-radius: 0; border-right: 1px solid var(--border); }
 .tabs button:last-child { border-right: 0; }
+.tabs.sections { width: fit-content; margin: 12px 16px 0; }
+.tabs.sections button { font-weight: 600; padding: 8px 16px; }
 .tabs button.on { background: color-mix(in srgb, var(--accent) 10%, white); color: var(--accent); font-weight: 600; }
 .count { font-size: 11px; color: var(--text-muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
 

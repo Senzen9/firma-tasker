@@ -73,3 +73,7 @@ create policy "allowed all" on public.attachments for all to authenticated using
 drop policy if exists "auth files all" on storage.objects;
 create policy "allowed files all" on storage.objects for all to authenticated
   using (bucket_id = 'files' and public.is_allowed()) with check (bucket_id = 'files' and public.is_allowed());
+
+-- Narudžbe robe: isti model, kind = 'order' (customers = dobavljači)
+alter table public.customers add column if not exists kind text not null default 'job' check (kind in ('job','order'));
+alter table public.items add column if not exists kind text not null default 'job' check (kind in ('job','order'));

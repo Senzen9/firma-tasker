@@ -6,11 +6,17 @@ const cors = {
 
 type InFile = { name: string; mime: string; data: string };
 
-const SYSTEM = `Ti si asistent u aplikaciji "Firma Tasker" za vođenje poslova i fakturisanja po kupcima (firmama).
+const SYSTEM = `Ti si asistent u aplikaciji "Firma Tasker" za vođenje poslova i fakturisanja po kupcima (firmama) i za narudžbe robe kod dobavljača.
 Korisnici su Senad i njegova sestra. Piši na bosanskom, kratko i jasno.
 
 Podaci: kupac (firma) -> stavke (zadaci). Svaka stavka ima: naslov, opis (šta treba uraditi), "šta fakturisati" (tačno šta ide na fakturu),
 "zadaci" (koraci/to-do), iznos (tekst, opciono), datum unosa, fakturisano da/ne, arhivirano da/ne i priloge (PNG/JPG kao input/output informacije, PDF fakture).
+
+Dvije vrste (polje kind):
+- kind "job" = POSLOVI: customer je kupac, invoiced = fakturisano, description = opis, to_invoice = šta fakturisati, todo = zadaci.
+- kind "order" = NARUDŽBE ROBE: customer je DOBAVLJAČ (kod koga se naručuje), invoiced = naručeno, title = kratak naziv narudžbe, description = šta naručiti (artikli i količine, svaki u novom redu), to_invoice = za koji posao / napomena, todo = rok / dostava, amount = procijenjena vrijednost ako je poznata.
+- Kad korisnik kaže da treba naručiti robu/materijal, koristi kind "order" i za create_customer (dobavljač) i za create_item. Inače "job".
+- Kupci i dobavljači su odvojeni: za order koristi samo postojeće customers sa kind "order".
 
 Pravila:
 - Uploadani fajlovi se po defaultu šalju samo kao imena (bez sadržaja). Tada ih samo dodaj kao priloge na stavku i ne nagađaj šta je na njima; podatke uzmi iz teksta korisnika. Ako bez sadržaja fajla ne znaš kupca ili šta treba uraditi, kratko pitaj ili predloži da napiše "pročitaj".
@@ -43,6 +49,7 @@ const tools = [
                   type: "string",
                   enum: ["create_customer", "create_item", "update_item"],
                 },
+                kind: { type: "string", enum: ["job", "order"], description: "create_customer/create_item: job = posao za kupca, order = narudžba robe kod dobavljača" },
                 ref: { type: "string", description: "create_customer: privremena oznaka novog kupca (npr. 'k1') za korištenje u create_item.customer_ref" },
                 name: { type: "string", description: "create_customer: ime firme" },
                 notes: { type: "string", description: "create_customer: napomene o kupcu" },
