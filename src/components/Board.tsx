@@ -9,9 +9,9 @@ import { exportCsv } from "../lib/download";
 type View = "active" | "open" | "archive";
 
 async function changePassword() {
-  const pw = window.prompt("Nova lozinka (najmanje 8 znakova):");
+  const pw = window.prompt("Nova lozinka (najmanje 10 znakova):");
   if (!pw) return;
-  if (pw.length < 8) return alert("Lozinka mora imati najmanje 8 znakova.");
+  if (pw.length < 10) return alert("Lozinka mora imati najmanje 10 znakova.");
   const { error } = await supabase.auth.updateUser({ password: pw });
   alert(error ? `Greška: ${error.message}` : "Lozinka je promijenjena.");
 }

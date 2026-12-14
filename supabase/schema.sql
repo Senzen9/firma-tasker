@@ -58,3 +58,18 @@ grant select, insert, update, delete on public.customers, public.items, public.a
 do $$ begin
   alter publication supabase_realtime add table public.customers, public.items, public.attachments;
 exception when others then null; end $$;
+
+-- Hardening: only allow-listed accounts, nothing for anon
+revoke all on public.customers, public.items, public.attachments from anon;
+create or replace function public.is_allowed() returns boolean language sql stable as $$
+  select coalesce(auth.jwt() ->> 'email', '') in ('senci.beg@gmail.com', 'dijana.grafika@gmail.com')
+$$;
+drop policy if exists "auth all" on public.customers;
+drop policy if exists "auth all" on public.items;
+drop policy if exists "auth all" on public.attachments;
+create policy "allowed all" on public.customers for all to authenticated using (public.is_allowed()) with check (public.is_allowed());
+create policy "allowed all" on public.items for all to authenticated using (public.is_allowed()) with check (public.is_allowed());
+create policy "allowed all" on public.attachments for all to authenticated using (public.is_allowed()) with check (public.is_allowed());
+drop policy if exists "auth files all" on storage.objects;
+create policy "allowed files all" on storage.objects for all to authenticated
+  using (bucket_id = 'files' and public.is_allowed()) with check (bucket_id = 'files' and public.is_allowed());

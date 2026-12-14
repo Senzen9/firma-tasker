@@ -87,7 +87,9 @@ Deno.serve(async (req) => {
         Authorization: req.headers.get("Authorization") ?? "",
       },
     });
-    if (!userRes.ok) {
+    const ALLOWED = ["senci.beg@gmail.com", "dijana.grafika@gmail.com"];
+    const user = userRes.ok ? await userRes.json() : null;
+    if (!user || !ALLOWED.includes((user.email ?? "").toLowerCase())) {
       return new Response(JSON.stringify({ error: "Niste prijavljeni" }), {
         status: 401,
         headers: { ...cors, "Content-Type": "application/json" },
