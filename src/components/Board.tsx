@@ -8,6 +8,14 @@ import { exportCsv } from "../lib/download";
 
 type View = "active" | "open" | "archive";
 
+async function changePassword() {
+  const pw = window.prompt("Nova lozinka (najmanje 8 znakova):");
+  if (!pw) return;
+  if (pw.length < 8) return alert("Lozinka mora imati najmanje 8 znakova.");
+  const { error } = await supabase.auth.updateUser({ password: pw });
+  alert(error ? `Greška: ${error.message}` : "Lozinka je promijenjena.");
+}
+
 export default function Board({ session }: { session: Session }) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -104,6 +112,9 @@ export default function Board({ session }: { session: Session }) {
             Izvoz CSV
           </button>
           <span className="muted small user">{session.user.email}</span>
+          <button className="ghost" onClick={changePassword}>
+            Lozinka
+          </button>
           <button className="ghost" onClick={() => supabase.auth.signOut()}>
             Odjava
           </button>
