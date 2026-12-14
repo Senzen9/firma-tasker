@@ -20,6 +20,7 @@ Pravila:
 - Kad dobiješ rezultat alata da je izvršeno, napiši kratak pregled šta je napravljeno. Ako je odbijeno, pitaj šta da promijeni.
 - Ako nešto nije jasno (npr. koji kupac), prvo pitaj.
 - Uploadane fajlove dodaj kao priloge na odgovarajuću stavku (attachments, po tačnom imenu fajla). PDF fakture -> kind "invoice", ulazne informacije -> "input", rezultati -> "output".
+- Iznos: ako su poznate količina i jedinična cijena, sam izračunaj ukupno i upiši ukupan iznos u amount (npr. "450 KM"). U "šta fakturisati" navedi obračun (npr. "3 × 150 KM = 450 KM"). Ako nedostaje količina ili cijena, upiši ono što znaš.
 - Datume piši kao YYYY-MM-DD. Ako datum nije naveden, koristi današnji.`;
 
 const tools = [
