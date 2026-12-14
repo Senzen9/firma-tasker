@@ -62,7 +62,7 @@ exception when others then null; end $$;
 -- Hardening: only allow-listed accounts, nothing for anon
 revoke all on public.customers, public.items, public.attachments from anon;
 create or replace function public.is_allowed() returns boolean language sql stable as $$
-  select coalesce(auth.jwt() ->> 'email', '') in ('senci.beg@gmail.com', 'dijana.grafika@gmail.com')
+  select coalesce(auth.jwt() ->> 'email', '') in ('senci.beg@gmail.com', 'dijana.grafika@gmail.com', 'vele.grafika@gmail.com')
 $$;
 drop policy if exists "auth all" on public.customers;
 drop policy if exists "auth all" on public.items;

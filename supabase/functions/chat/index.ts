@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
         Authorization: req.headers.get("Authorization") ?? "",
       },
     });
-    const ALLOWED = ["senci.beg@gmail.com", "dijana.grafika@gmail.com"];
+    const ALLOWED = ["senci.beg@gmail.com", "dijana.grafika@gmail.com", "vele.grafika@gmail.com"];
     const user = userRes.ok ? await userRes.json() : null;
     if (!user || !ALLOWED.includes((user.email ?? "").toLowerCase())) {
       return new Response(JSON.stringify({ error: "Niste prijavljeni" }), {
