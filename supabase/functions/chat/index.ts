@@ -124,7 +124,12 @@ Deno.serve(async (req) => {
     const r = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, ...msgs], tools }),
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: sys }, ...msgs],
+        tools,
+        ...(model.startsWith("gpt-5") ? { reasoning_effort: Deno.env.get("OPENAI_REASONING") || "low" } : {}),
+      }),
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j?.error?.message || `OpenAI greška ${r.status}`);

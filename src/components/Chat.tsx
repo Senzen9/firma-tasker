@@ -47,6 +47,27 @@ function readFile(f: File) {
   });
 }
 
+const MAX_SIDE = 1600;
+
+async function prepareForModel(f: File): Promise<{ mime: string; data: string }> {
+  if (!f.type.startsWith("image/")) return { mime: f.type, data: await readFile(f) };
+  try {
+    const bmp = await createImageBitmap(f);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    return { mime: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.85) };
+  } catch {
+    return { mime: f.type, data: await readFile(f) };
+  }
+}
+
 function parseArgs(tc: ToolCall): Proposal | null {
   try {
     return JSON.parse(tc.function.arguments);
@@ -145,15 +166,17 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
       const newMap = { ...fileMap };
       const payload: { name: string; mime: string; data: string }[] = [];
       const names: string[] = [];
-      for (const f of pending) {
+      const jobs = pending.map((f) => {
         let name = f.name;
         let k = 1;
-        while (newMap[name]) name = `${k++}_${f.name}`;
-        const path = await uploadFile(f, name, "chat");
-        newMap[name] = { path, mime: f.type };
+        while (newMap[name] || names.includes(name)) name = `${k++}_${f.name}`;
         names.push(name);
-        payload.push({ name, mime: f.type, data: await readFile(f) });
-      }
+        return Promise.all([uploadFile(f, name, "chat"), prepareForModel(f)]).then(([path, prepared]) => {
+          newMap[name] = { path, mime: f.type };
+          payload.push({ name, ...prepared });
+        });
+      });
+      await Promise.all(jobs);
       setFileMap(newMap);
       let history = [...msgs];
       for (const t of openToolCalls(history)) {
