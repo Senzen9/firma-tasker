@@ -81,6 +81,18 @@ const tools = [
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    const userRes = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+      headers: {
+        apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        Authorization: req.headers.get("Authorization") ?? "",
+      },
+    });
+    if (!userRes.ok) {
+      return new Response(JSON.stringify({ error: "Niste prijavljeni" }), {
+        status: 401,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
     const key = Deno.env.get("OPENAI_API_KEY");
     if (!key) throw new Error("OPENAI_API_KEY nije postavljen");
     const model = Deno.env.get("OPENAI_MODEL") || "gpt-4.1";
