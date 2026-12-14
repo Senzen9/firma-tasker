@@ -48,6 +48,7 @@ function readFile(f: File) {
 }
 
 const MAX_SIDE = 1600;
+const READ_RE = /(pro[cč]itaj|o[cč]itaj|pogledaj|analiziraj|izvuci|sadr[zž]aj|[sš]ta pi[sš]e|[sš]ta je na)/i;
 
 async function prepareForModel(f: File): Promise<{ mime: string; data: string }> {
   if (!f.type.startsWith("image/")) return { mime: f.type, data: await readFile(f) };
@@ -124,7 +125,7 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
     try {
       const apiMsgs = history.map((m) => {
         if (m.role === "user") {
-          const note = m.files?.length ? `\n\n[Uploadani fajlovi: ${m.files.join(", ")}]` : "";
+          const note = m.files?.length ? `\n\n[Uploadani fajlovi (samo imena, sadržaj nije poslan): ${m.files.join(", ")}]` : "";
           return { role: "user", content: (m.content || "") + note };
         }
         return m;
@@ -166,17 +167,38 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
       const newMap = { ...fileMap };
       const payload: { name: string; mime: string; data: string }[] = [];
       const names: string[] = [];
+      const wantRead = READ_RE.test(text);
       const jobs = pending.map((f) => {
         let name = f.name;
         let k = 1;
         while (newMap[name] || names.includes(name)) name = `${k++}_${f.name}`;
         names.push(name);
-        return Promise.all([uploadFile(f, name, "chat"), prepareForModel(f)]).then(([path, prepared]) => {
-          newMap[name] = { path, mime: f.type };
-          payload.push({ name, ...prepared });
-        });
+        return Promise.all([uploadFile(f, name, "chat"), wantRead ? prepareForModel(f) : null]).then(
+          ([path, prepared]) => {
+            newMap[name] = { path, mime: f.type };
+            if (prepared) payload.push({ name, ...prepared });
+          },
+        );
       });
       await Promise.all(jobs);
+      if (wantRead && pending.length === 0) {
+        const lower = text.toLowerCase();
+        let targets = Object.keys(newMap).filter((n) => lower.includes(n.toLowerCase()));
+        if (!targets.length) {
+          const lastWithFiles = [...msgs].reverse().find((m) => m.role === "user" && m.files?.length);
+          targets = lastWithFiles && lastWithFiles.role === "user" ? (lastWithFiles.files ?? []) : [];
+        }
+        setBusy("Učitavam fajlove za čitanje...");
+        await Promise.all(
+          targets.map(async (n) => {
+            const cf = newMap[n];
+            if (!cf) return;
+            const { data, error } = await supabase.storage.from(BUCKET).download(cf.path);
+            if (error) throw error;
+            payload.push({ name: n, ...(await prepareForModel(new File([data], n, { type: cf.mime }))) });
+          }),
+        );
+      }
       setFileMap(newMap);
       let history = [...msgs];
       for (const t of openToolCalls(history)) {
@@ -371,7 +393,7 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
         )}
         <textarea
           rows={3}
-          placeholder="Napiši poruku... (Enter šalje, Shift+Enter novi red)"
+          placeholder="Napiši poruku... Slike idu samo kao prilog; napiši &quot;pročitaj&quot; da ChatGPT pročita sadržaj."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
