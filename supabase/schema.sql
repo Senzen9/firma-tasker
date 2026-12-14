@@ -51,3 +51,10 @@ on conflict (id) do nothing;
 drop policy if exists "auth files all" on storage.objects;
 create policy "auth files all" on storage.objects for all to authenticated
   using (bucket_id = 'files') with check (bucket_id = 'files');
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.customers, public.items, public.attachments to authenticated;
+
+do $$ begin
+  alter publication supabase_realtime add table public.customers, public.items, public.attachments;
+exception when others then null; end $$;

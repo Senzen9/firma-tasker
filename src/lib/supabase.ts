@@ -65,8 +65,12 @@ export async function signedUrl(path: string, download?: string) {
   return data.signedUrl;
 }
 
+const DAYS = ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"];
+const MONTHS = ["januar", "februar", "mart", "april", "maj", "juni", "juli", "august", "septembar", "oktobar", "novembar", "decembar"];
+
 export function formatDate(d: string) {
-  const [y, m, day] = d.split("-");
-  const date = new Date(Number(y), Number(m) - 1, Number(day));
-  return date.toLocaleDateString("bs-BA", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const [y, m, day] = d.split("-").map(Number);
+  const date = new Date(y, m - 1, day);
+  const label = `${DAYS[date.getDay()]}, ${day}. ${MONTHS[m - 1]} ${y}.`;
+  return d === today() ? `Danas — ${label}` : label;
 }

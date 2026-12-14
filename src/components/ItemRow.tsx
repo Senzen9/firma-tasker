@@ -197,7 +197,7 @@ export default function ItemRow({ item, customers, customerName, expanded, onTog
                         ))}
                       </select>
                       <button className="icon" title="Preuzmi" onClick={() => downloadFile(a.path, a.file_name)}>
-                        ⭳
+                        ↓
                       </button>
                       <button className="icon danger" title="Obriši" onClick={() => removeAttachment(a)}>
                         ✕

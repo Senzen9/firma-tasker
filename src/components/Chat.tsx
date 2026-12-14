@@ -306,7 +306,7 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
             return (
               <div key={idx} className="msg user">
                 {m.content && <div>{m.content}</div>}
-                {m.files?.length ? <div className="msg-files">📎 {m.files.join(", ")}</div> : null}
+                {m.files?.length ? <div className="msg-files">Prilozi: {m.files.join(", ")}</div> : null}
               </div>
             );
           return (
@@ -363,7 +363,7 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
           }}
         />
         <div className="chat-actions">
-          <button onClick={() => fileRef.current?.click()}>📎 PNG / PDF</button>
+          <button onClick={() => fileRef.current?.click()}>+ PNG / PDF</button>
           <input
             ref={fileRef}
             type="file"
