@@ -412,7 +412,7 @@ export default function Chat({ customers, items, userEmail, onClose, onApplied }
         )}
         <textarea
           rows={3}
-          placeholder="Napiši poruku... Slike idu samo kao prilog; napiši &quot;pročitaj&quot; da ChatGPT pročita sadržaj."
+          placeholder={"Napiši poruku... Slike idu samo kao prilog; napiši „pročitaj“ da ChatGPT pročita sadržaj."}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
